@@ -11,8 +11,7 @@
 #define POSTRC ".postrc"	// where to get command line editor setup
 #define NHISTNAME 256		// maximum characters in history file name
 
-extern char *getwd();
-extern char *xmalloc();
+extern char *xmalloc(unsigned int);
 // char *stripwhite();
 char *lineread = (char *) NULL;
 int pushback = '\0';
@@ -24,15 +23,14 @@ char history_file[NHISTNAME];
 #include <setjmp.h>
 // jmp_buf begin;
 
-char    *rl_gets();
+char * rl_gets (char *prompt);
 
 /* *************************************************** */
 /* some routines to implement command line history ... */
 /* *************************************************** */
 
 
-int xrlgetc(fd) 
-FILE *fd;
+int xrlgetc(FILE *fd) 
 {
     int c;
     c=getc(fd);
@@ -40,9 +38,7 @@ FILE *fd;
     return (c);
 }
 
-int xrl_ungetc(c,fd)
-int c;
-FILE *fd;
+int xrl_ungetc(int c, FILE *fd)
 {
     /* printf("ungetting %2.2x %c\n",c,c); */
     return ungetc(c,fd);

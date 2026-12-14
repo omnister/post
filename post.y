@@ -4,6 +4,8 @@
 %{
 
 #include <stdlib.h>
+#include <string.h>
+#include <signal.h>
 #include "post.h"
 #include "script.h"
 #include "newread.h"
@@ -15,8 +17,11 @@ int     bflag=0;
 int 	gnuplot=0;
 int 	yylex();
 void stringupdate(DATUM *d, char *b);
+void warning(char *s,char *t);
 void yyerror(char *s);
 int comment(void);
+static void sighandler(int x);
+static void fpecatch(int);  /* catch floating point exceptions */
 
 %}
 
@@ -390,7 +395,7 @@ char	*infile;    /* input file name */
 FILE	*fin;	    /* input file pointer */
 char	**gargv;    /* global argument list */
 int	gargc;
-double  getdouble();
+double getdouble(FILE *fin); 	
 
 int	c;	    /* global for use by warning() */
 int     yyparse();
@@ -404,11 +409,10 @@ void stringupdate(DATUM *d, char *b) {
    }
 }
 
-void sighandler(x)
-int x;
+static void sighandler(int x)
 {
     static int last=-1;
-    extern char *strsignal();
+    extern char *strsignal(int);
 
     /* printf("caught %s. Use \"quit\" to end program", strsignal(x)); */
 
@@ -422,8 +426,7 @@ int x;
     last = x;
 }
 
-char *strsave(s)   /* save string s somewhere */
-char *s;
+char *strsave(char *s)   /* save string s somewhere */
 {
     char *p;
 
@@ -438,9 +441,7 @@ char *s;
 
 int main(int argc, char *argv[])    /* hoc 6 */
 {
-    void fpecatch();
     void run();
-    void sighandler();
     int moreinput();
     int err=0;
     int opt;
@@ -528,13 +529,12 @@ int moreinput()
 
 void execerror(char *s,char *t)	/* recover from run-time error */
 {
-    void warning();
     warning(s,t);
     fseek(fin, 0L, 2);	/* flush rest of file */
     longjmp(begin, 0);
 }
 
-void fpecatch()  /* catch floating point exceptions */
+static void fpecatch(int)  /* catch floating point exceptions */
 {
     execerror("floating point exception", (char *) 0);
 }
@@ -551,8 +551,7 @@ void run()	/* execute until EOF */
     */
 }
 
-void warning(s,t)	/* print warning message */
-char *s, *t;
+void warning(char *s,char *t)	/* print warning message */
 {
     fprintf(stderr, "%s: %s", progname, s);
     if (t)
@@ -567,10 +566,8 @@ char *s, *t;
 }
 
 
-int backslash(c)	/* get next char with \'s interpreted */
-int c;
+int backslash(int c)	/* get next char with \'s interpreted */
 {
-    char *strchr();
     static char transtab[] = "b\bf\fn\nr\rt\t";
     if (c != '\\')
 	return c;
@@ -667,7 +664,7 @@ int yylex()
 	// return(yylex());
 	rval='\n';
     } else if ( c== '"') {	/* quoted string */
-	char sbuf[1024], *p, *emalloc();
+	char sbuf[1024], *p;
         Symbol *s;
 	for (p = sbuf; (c=rlgetc(fin)) != '"'; p++) {
 	    if (c == '\n' || c == EOF)
@@ -718,7 +715,6 @@ int comment()	/* strip out a potential comment */
 
 void yyerror(char *s)	/* report compile-time error */
 {
-    void warning();
     warning(s, (char *)0);
 }
 
@@ -726,8 +722,7 @@ void yyerror(char *s)	/* report compile-time error */
 /* parse an input of the form [0-9]*.[0-9]*[eE][+-][0-9]* */
 /* using just rlgetc(fin) and rl_ungetc(c,fin) */
 
-double getdouble(fin) 	
-FILE *fin;
+double getdouble(FILE *fin) 	
 {
     int c;
     int state=0;

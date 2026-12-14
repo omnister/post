@@ -22,10 +22,8 @@ void syserr(char *msg) {
     exit(1);
 }
 
-void childsig(x)
-int x;
+void childsig(int x)
 {
-    extern char *strsignal();
     fprintf(stderr,"child caught (%d) %s\n", x, strsignal(x)); 
 }
 

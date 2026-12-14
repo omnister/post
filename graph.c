@@ -100,8 +100,7 @@ void graphyl(double ylmin, double ylmax) {
    p->ylmax = ylmax;
 }
 
-int collinear(x1,y1, x2,y2, x3,y3) 
-double x1,y1,x2,y2,x3,y3;
+int collinear(double x1,double y1, double x2,double y2, double x3,double y3) 
 {
     double val;
     val = (x3-x1)*(y2-y1) - (y3-y1)*(x2-x1);

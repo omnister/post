@@ -2,7 +2,7 @@
 #include "post.h"
 #include "y.tab.h"
 
-extern DATUM * Mag(), *Pha(), *Re(), *Im();
+extern DATUM * Mag(DATUM *x, DATUM *y), *Pha(DATUM *x, DATUM *y), *Re(DATUM *x, DATUM *y), *Im(DATUM *x, DATUM *y);
 extern void  symprint();
 
 /* keywords */
@@ -65,7 +65,7 @@ static struct {	    /* constants */
 
 static struct {	    /* built-ins */
     char    *name;
-    DATUM   *(*func)();
+    DATUM   *(*func)(DATUM *re, DATUM *im);
 } builtins[] = {
     {"avg",	   Avg},	/* binop */
     {"db",	   Db},

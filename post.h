@@ -1,11 +1,12 @@
-#include "symbol.h"
 #include <math.h>
+#include <stdio.h>
+#include "symbol.h"
 
 extern  void push();
 extern  void eval(), add(), sub(), mul(), xdiv(), negate(), power(), modulo();
-extern  char *strsave();
-extern  void license();
-extern  int  collinear();
+extern char *strsave(char *s);
+extern  void license(void);
+int collinear(double x1,double y1, double x2,double y2, double x3,double y3);
 
 typedef int (*Inst)();
 #define STOP    (Inst) 0
@@ -40,9 +41,9 @@ extern void graphprint(int mode);
 extern void graphprint_gnu(int mode);
 extern void graphprint_pd(int mode);
 
-char    *rl_gets();
-int     rlgetc();
-int     rl_ungetc();
+char * rl_gets (char *prompt);
+int rlgetc(FILE *fd);
+int rl_ungetc(int c, FILE *fd);
 int     moreinput();
 
 int com_ci(char *rawfile);

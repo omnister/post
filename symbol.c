@@ -5,6 +5,7 @@
 #include "y.tab.h"
 #include "newread.h"
 
+char *emalloc(unsigned n);    /* check return from malloc */
 static Symbol *symlist = NULL; /* symbol table: linked list */
 
 // find s in table
@@ -28,7 +29,6 @@ Symbol *lookup(char *s, int simno)           /* find s in symbol table */
 Symbol *install(char *s, int t, DATUM *d, int simno)      /* install s in symbol table */
 {
     Symbol *sp;
-    char *emalloc();
 
     sp = (Symbol *) emalloc(sizeof(Symbol));
     sp->name = emalloc(strlen(s)+1); /* +1 for '\0' */
@@ -63,8 +63,7 @@ void symprint()
     printf("\n");
 }
 
-char *emalloc(n)    /* check return from malloc */
-unsigned n;
+char *emalloc(unsigned n)    /* check return from malloc */
 {
     char *p;
 
