@@ -1,8 +1,12 @@
+#define _GNU_SOURCE
+
 #include "post.h"
 #include <sys/types.h>
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <fcntl.h>
+
+#include <dirent.h>
 
 #include <sys/types.h>
 #include <regex.h>

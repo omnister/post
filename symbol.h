@@ -5,7 +5,7 @@
 
 typedef struct Symbol {     /* symbol table entry */
     char    *name;
-    short   type;
+    int     type;
     int     simno;		    // simulation number
     union {
         DATUM   *val;       /* VAR */
@@ -19,6 +19,6 @@ typedef struct Symbol {     /* symbol table entry */
 void symprint(void);
 Symbol *lookup(char *s, int simno);
 Symbol *install(char *s, int t, DATUM *d, int simno);
-char *emalloc(unsigned n);    /* check return from malloc */
+char *emalloc(size_t n);    /* check return from malloc */
 
 

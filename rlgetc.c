@@ -11,7 +11,6 @@
 #define POSTRC ".postrc"	// where to get command line editor setup
 #define NHISTNAME 256		// maximum characters in history file name
 
-extern char *xmalloc(unsigned int);
 // char *stripwhite();
 char *lineread = (char *) NULL;
 int pushback = '\0';
@@ -47,11 +46,11 @@ int xrl_ungetc(int c, FILE *fd)
 
 /* expand and duplicate a string with malloc */
 
-char * expdupstr(char * s,int n)
+char * expdupstr(char * s, int n)
 {
     char *r;
 
-    r = xmalloc(strlen( (char *) s) + n);
+    r = emalloc(strlen( (char *) s) + (size_t) n);
     strcpy(r, (char *) s);
     return (r);
 }

@@ -15,13 +15,16 @@
 
 int com_vi(char *arg)
 {
+
+    (void) arg;
+
     char cmd[200];
     char raw[80];	// "foo.raw"
     char name[50];	// "foo"
     char cki[120];	// "foo.cki"
     struct stat sb;
-    int before;
-    int after;
+    __time_t before;
+    __time_t after;
 
     if (strcmp("none", rawfile_name())==0) {
 	printf("\tnot editing any file\n");

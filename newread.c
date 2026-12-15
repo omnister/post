@@ -41,8 +41,8 @@ typedef struct spicedat {
    char *filename; 	// raw file name
    int  cflag;		// 0=real, 1=complex data
    int  binary;		// 0=ASCII, 1=binary (rawfile)
-   int  nvars;		// number of variables (including iv, dv);
-   int  npts;		// total number of simulated time/freq points
+   unsigned int  nvars;		// number of variables (including iv, dv);
+   unsigned int  npts;		// total number of simulated time/freq points
    char **varname;	// table of variable names
    double *data; 	// pointer to data
 } SPICEDAT;
@@ -67,7 +67,7 @@ void dumpspiceheaders(SPICEDAT *sp);	// dump all the headers in a SPICEDAT struc
 void dumpspicedat(SPICEDAT *sp);	// dump all the data in a SPICEDAT struct
 
 int splookup(SPICEDAT *sp, char *varname);	// return index to PWL with varname
-void dumpvar(SPICEDAT *sp, int nv);		// dump a variable with index nv
+void dumpvar(SPICEDAT *sp, unsigned int nv);		// dump a variable with index nv
 
 void freespicedat(SPICEDAT *sp);	// destroy SPICEDAT struct
 const char *rawfile_name(void);
@@ -161,7 +161,7 @@ int test_main(int argc, char **argv) {
        for (i=0; i<(argc-optind); i++) {
 	  // prechecked these so should be good...
 	  n=splookup(sp, argv[optind+i]);
-	  dumpvar(sp,n);
+	  dumpvar(sp,(unsigned int)n);
 	}
    }
 
@@ -185,7 +185,7 @@ SPICEDAT *newspicedat(void) {
 }
 
 void freespicedat(SPICEDAT *sp) {
-    int i;
+    unsigned int i;
     if (sp->title != NULL) free(sp->title);
     if (sp->date != NULL) free(sp->date);
     if (sp->plottype != NULL) free(sp->plottype);
@@ -199,20 +199,20 @@ void freespicedat(SPICEDAT *sp) {
 // lookup a variable name in SPICEDAT struct 
 // and return an index number or -1 if not found
 int splookup(SPICEDAT *sp, char *varname) {
-   int nv;
+   unsigned int nv;
 
    if (sp == NULL) return(-1);
 
    for (nv=0; nv<sp->nvars; nv++) {
       if (strcmp(varname, sp->varname[nv])==0) {
-         return (nv);
+         return ((int)nv);
       }
    }
    return(-1);
 }
 
 void dumpspiceheaders(SPICEDAT *sp) {
-   int nv;
+   unsigned int nv;
    
    if (sp == NULL) {
 	fprintf(stderr,"NULL sp struct in dumpspiceheaders()\n");
@@ -237,7 +237,7 @@ void dumpspiceheaders(SPICEDAT *sp) {
 
 void load_symbol(SPICEDAT *sp)
 {
-    int nv, np;
+    unsigned int nv, np;
     double re, im,  iv;
     double re1,im1, iv1;
     double re2,im2, iv2;
@@ -289,7 +289,7 @@ void load_symbol(SPICEDAT *sp)
                    *t++ = '_';
                     break;
                 default:
-                   *t++ = c;
+                   *t++ = (char) c;
                    break;
             }
         }
@@ -299,9 +299,9 @@ void load_symbol(SPICEDAT *sp)
     }
 }
 
-void dumpvar(SPICEDAT *sp, int nv)
+void dumpvar(SPICEDAT *sp, unsigned int nv)
 {
-    int np;
+    unsigned int np;
     double *data = sp->data;
 
     for (np = 0; np < sp->npts; np++) {	// print out data array
@@ -322,7 +322,7 @@ void dumpvar(SPICEDAT *sp, int nv)
 
 void dumpspicedat(SPICEDAT *sp)
 {
-    int nv, np;
+    unsigned int nv, np;
     double *data = sp->data;
 
     for (np = 0; np < sp->npts; np++) {	// print out data array
@@ -383,7 +383,7 @@ SPICEDAT *read_header(FILE *fp)
     int err = 1;
     SPICEDAT *sp;
     int debug = 0;
-    int nvars, npts;
+    unsigned int nvars, npts;
 
     sp = newspicedat();
 
@@ -416,7 +416,7 @@ SPICEDAT *read_header(FILE *fp)
 	    if (debug)
 		printf("cflag: %d: Flags: %s", sp->cflag, arg);
 	} else if ((arg = prefix(s, "No. Variables:"))) {
-	    if (sscanf(arg, "%d", &nvars) != 1) {
+	    if (sscanf(arg, "%u", &nvars) != 1) {
 		fprintf(stderr,
 			"bad parse of No. Variables header line\n");
 		err++;
@@ -426,7 +426,7 @@ SPICEDAT *read_header(FILE *fp)
 	    // FIXME: create name string array here
 	    sp->varname = (char **) malloc(nvars * sizeof(char *));
 	} else if ((arg = prefix(s, "No. Points:"))) {
-	    if (sscanf(arg, "%d", &npts) != 1) {
+	    if (sscanf(arg, "%u", &npts) != 1) {
 		fprintf(stderr, "bad parse of No. Points header line\n");
 		err++;
 	    }
@@ -480,7 +480,7 @@ SPICEDAT *read_header(FILE *fp)
 
 void read_bin(SPICEDAT *sp, FILE *fp)
 {
-    int v, p;
+    unsigned int v, p;
     double d;
     double e;
     char bytes[8];
@@ -521,7 +521,7 @@ SPICEDAT *sp_read(char *filename)
 
     FILE *fp;
     SPICEDAT *sp;
-    int total;
+    unsigned int total;
 
     if ((fp = fopen(filename, "r")) == NULL) {
 	fprintf(stderr, "\tcannot open %s\n", filename);
@@ -611,7 +611,7 @@ void se_list(void) {
 
 char *chomp(char *s)
 {                               // get rid of newlines and <cr>
-    int n;
+    unsigned int n;
     char *initial = s;
     char *start = s;
     int debug = 0;
@@ -620,7 +620,7 @@ char *chomp(char *s)
         return(s);
     }
 
-    n = strlen(s);
+    n = (unsigned int) strlen(s);
     if (debug) {
         printf("chomp called with n %d: <%s>\n", n, s);
     }
@@ -630,7 +630,7 @@ char *chomp(char *s)
         --s;
     }
     if (debug) {
-        n = strlen(start);
+        n = (unsigned int) strlen(start);
         printf("chomp returning n %d: <%s>\n", n, start);
     }
     return(initial);

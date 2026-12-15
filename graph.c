@@ -124,10 +124,9 @@ void graphprint_pd(int mode) {		/* pdplot */
     char name[128];
     const char *pn;
     double x1, y1, x2, y2;
-    char *pmsg=NULL;
 
     plottime = time(NULL);
-    strftime(buf, MAXBUF, "%m/%d/%y-%H:%M:%S", localtime(&plottime));
+    strftime(buf, MAXBUF, "%m/%d/%Y-%H:%M:%S", localtime(&plottime));
     if ((pn=rawfile_name()) == NULL) {
 	sprintf(title, "title <stdin> - %s\n", buf);
     } else {
@@ -136,13 +135,13 @@ void graphprint_pd(int mode) {		/* pdplot */
 
     switch(mode) {
 	case 0:
-	    if (scriptopen("pd", NULL, NULL,pmsg) == 0) { 
+	    if (scriptopen("pd", NULL, NULL) == 0) { 
 	       printf("can't open pdplot!\n");
 	       return;
 	    } 
 	    break;
 	case 1:
-	    if (scriptopen("pd", "-n", NULL,pmsg) == 0) { 
+	    if (scriptopen("pd", "-n", NULL) == 0) { 
 	       printf("can't open pdplot!\n");
 	       return;
 	    }
@@ -267,19 +266,20 @@ void graphprint_gnu(int mode) {		/* gnuplot */
     time_t plottime;
     const char *pn;
     double ngraphs;
-    char *pmsg=NULL;
+
+    (void) mode;	// unused arg
 
     system("killall gnuplot_x11 >/dev/null 2>&1");
 
     plottime = time(NULL);
-    strftime(buf, MAXBUF, "%m/%d/%y-%H:%M:%S", localtime(&plottime));
+    strftime(buf, MAXBUF, "%m/%d/%Y-%H:%M:%S", localtime(&plottime));
     if ((pn=rawfile_name()) == NULL) {
 	sprintf(title, "title <stdin> - %s\n", buf);
     } else {
 	sprintf(title, "title %s - %s\n", pn, buf);
     }
 
-    if (scriptopen("gnuplot", "-geometry", "+0+0",pmsg) == 0) {
+    if (scriptopen("gnuplot", "-geometry", "+0+0") == 0) {
        printf("can't open gnuplot!\n");
        return;
     } 

@@ -21,8 +21,9 @@ extern  void define(Symbol* sp);
 extern  void execerror(char *s, char *t);
 extern  int ls(void);
 extern  int com_ci(char *file);
+extern  void com_help(char *topic);
 extern  int com_vi(char *arg);
-extern  int se(int simno);
+extern  int se(double simno);
 extern  const char *rawfile_name();
 extern  const char *independent_varname();
 

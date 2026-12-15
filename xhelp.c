@@ -15,19 +15,24 @@ int main(int argc, char *argv[]) {
 	fprintf(stderr,"could not open helpfile\n");
 	exit(2);
     }
-    if (argc>1)  showtext++;
+    if (argc>1) {
+	showtext++;
+    } else {
+	printf("usage: help <topic>\n");
+	printf("topic is one of the following:\n");
+    }
     
     while((fgets(buf, MAXBUF, fp))!=NULL) {
 	if (strstr(buf,"T:")) {
 	    print=0;
 	    if (!showtext) {
-		printf("\t%s", buf);
+		printf("    %s", buf+2);
 	    } else if (strstr(buf,argv[1])) {
-		// printf("\t%s", buf);
+		// printf(">\t%s", buf);
 		print++;
 	    }
 	} else {
-	    if (print) printf("\t%s", buf);
+	    if (print) printf("    %s", buf);
 	}
 	// FIXME, print error if nothing matched
     }

@@ -16,6 +16,7 @@ static struct {
     {"gr",	GR},	/* graphnew */
     {"gs",	GS},	/* graphsame */
     {"ci",      CI},	/* load in a rawfile */
+    {"help",    HELP},	/* help facility */
     {"vi",      VI},	/* edit a cki file */
     {"di",      DI},	/* display loaded sig names */
     {"se",      SE},	/* list and select simulations */

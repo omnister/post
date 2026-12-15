@@ -842,7 +842,6 @@ DATUM * ui(DATUM *a, DATUM *b) {
     double oldtcross;
     double tcross;
     int cross = 0;
-    int debug=0;
 
     if (b != NULL) {
        printf("function ui takes only one argument!\n");
@@ -883,7 +882,6 @@ DATUM * xcross(DATUM *a, DATUM *b) {
     double tcross;
     int cross = 0;
     int number;
-    int debug=0;
 
     if (b == NULL) {
        printf("function requires two arguments!\n");
@@ -951,7 +949,6 @@ DATUM * xcrossn(DATUM *a, DATUM *b) {
     double tcross;
     int cross = 0;
     int number;
-    int debug=0;
 
     if (b == NULL) {
        printf("function requires two arguments!\n");
@@ -1019,7 +1016,6 @@ DATUM * xcrossp(DATUM *a, DATUM *b) {
     double tcross;
     int cross = 0;
     int number;
-    int debug=0;
 
     if (b == NULL) {
        printf("function requires two arguments!\n");
@@ -1366,7 +1362,7 @@ DATUM * dopause(DATUM *a, DATUM *b) {		/* ansi already has a pause() command */
 
     printf("got %g\n", a->re);
 
-    return(new_dat((double) sleep((int) a->re) ,0.0));
+    return(new_dat((double) sleep((unsigned int) a->re) ,0.0));
 }
 
 DATUM * lpf(DATUM *a, DATUM *b) {		

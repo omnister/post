@@ -1,5 +1,6 @@
-#include "script.h"
+#define _POSIX_C_SOURCE 200809L
 
+#include "script.h"
 #include <stdio.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -16,6 +17,7 @@ static FILE *rcvfp;
 static FILE *sendfp = NULL;
 static int sendfd;
 static int pid;
+int kill(pid_t pid, int sig);
 
 void syserr(char *msg) {
     fprintf(stderr, "ERROR: %s (%s)\n", msg, strerror(errno));
@@ -27,10 +29,9 @@ void childsig(int x)
     fprintf(stderr,"child caught (%d) %s\n", x, strsignal(x)); 
 }
 
-int scriptopen(char* prog, char *arg1, char *arg2, char *pmsg)
+int scriptopen(char* prog, char *arg1, char *arg2)
 {
     int pfdout[2], pfdin[2];
-    char *msg=NULL;
     int err=0;
 
     /*
@@ -43,8 +44,8 @@ int scriptopen(char* prog, char *arg1, char *arg2, char *pmsg)
     */
 
     do {				/* context for error checking */
-	if(pipe(pfdout) == -1) { err++; msg="pipe 1"; break; };
-	if(pipe(pfdin) == -1)  { err++; msg="pipe 2"; break; };
+	if(pipe(pfdout) == -1) { err++; break; };
+	if(pipe(pfdin) == -1)  { err++; break; };
     } while(0); if (err) return(0);
 
     switch(pid=fork()) {			/* split off into parent-child */
@@ -53,17 +54,17 @@ int scriptopen(char* prog, char *arg1, char *arg2, char *pmsg)
         break;
     case 0:  /* in child */				
 	do {				/* context for error checking */
-	    if (close(0) == -1)          {err++; msg="close 3" ; break;};
-	    if (dup(pfdout[0]) != 0)     {err++; msg="dup 4"   ; break;};
-	    if (close(1) == -1)          {err++; msg="close 5" ; break;};
-	    if (dup(pfdin[1]) != 1)      {err++; msg="dup 6"   ; break;};
-	    if (close(pfdout[0]) == -1)  {err++; msg="close 7" ; break;};
-	    if (close(pfdout[1]) == -1)  {err++; msg="close 8" ; break;};
-	    if (close(pfdin[0]) == -1)   {err++; msg="close 9" ; break;};
-	    if (close(pfdin[1]) == -1)   {err++; msg="close 10"; break;};
+	    if (close(0) == -1)          {err++; break;};
+	    if (dup(pfdout[0]) != 0)     {err++; break;};
+	    if (close(1) == -1)          {err++; break;};
+	    if (dup(pfdin[1]) != 1)      {err++; break;};
+	    if (close(pfdout[0]) == -1)  {err++; break;};
+	    if (close(pfdout[1]) == -1)  {err++; break;};
+	    if (close(pfdin[0]) == -1)   {err++; break;};
+	    if (close(pfdin[1]) == -1)   {err++; break;};
 
 	    execlp(prog, prog, arg1, arg2, NULL); /* thus passes control to child */
-	    err++; msg="execlp"; break;	/* should only get here if execlp fails */
+	    err++; break;	/* should only get here if execlp fails */
 
 	} while (0); if (err) return(0);
 	break;
@@ -73,16 +74,14 @@ int scriptopen(char* prog, char *arg1, char *arg2, char *pmsg)
     /* printf("parent: child pid = %d\n", pid); */
 
     do {				/* context for error checking */
-     	if (close(pfdout[0]) == -1)  {err++; msg="close 11" ; break;};
-	if (close(pfdin[1]) == -1)   {err++; msg="close 12" ; break;};
+     	if (close(pfdout[0]) == -1)  {err++; break;};
+	if (close(pfdin[1]) == -1)   {err++; break;};
 	sendfd=pfdout[1];
     } while (0); 
     
 
-    if ((rcvfp=fdopen(pfdin[0],"r")) == NULL) {err++; msg="fdopen rcvfp";};
-    if ((sendfp=fdopen(pfdout[1], "w")) == NULL) {err++; msg="fdopen sendfp";};
-
-    pmsg = msg;
+    if ((rcvfp=fdopen(pfdin[0],"r")) == NULL) {err++;};
+    if ((sendfp=fdopen(pfdout[1], "w")) == NULL) {err++;};
 
     if (err) return(0);
 
@@ -104,7 +103,7 @@ int scriptclose(void) {
     return(1);
 }
 
-int scriptread(char *buf, int n, int timeout) {
+int scriptread(char *buf, int n, unsigned int timeout) {
     int status;
 
     close(sendfd);	/* send EOF */

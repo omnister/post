@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <signal.h>
+#include <unistd.h>
 #include "post.h"
 #include "script.h"
 #include "newread.h"
@@ -48,6 +49,7 @@ static void fpecatch(int);  /* catch floating point exceptions */
 %token <y_sym>   SE 
 %token <y_sym>   PA 
 %token <y_sym>   QUIT 
+%token <y_sym>   HELP
 %type  <y_datum> expr
 %type  <y_datum> asgn
 %type  <y_datum> pr 
@@ -89,6 +91,15 @@ list:	/* empty */
 	| list CI eos {
 		printf("\tci command needs a quoted rawfile name\n");
 	    }
+	| list HELP eos {
+		com_help(NULL);
+	    }
+	| list HELP STRING eos {
+		com_help((char *) $3);
+	    }
+	| list HELP VAR eos {
+		com_help((char *) $3->name);
+	    }
 	| list CI VAR eos {
 		com_ci((char *) $3->name);
 	    }
@@ -114,7 +125,7 @@ list:	/* empty */
 /****************************************/
 
 se:          SE { 
-		se(-1);
+		se(-1.0);
 		    };
 	     | SE NUMBER {
 		se($2);
@@ -382,6 +393,7 @@ eos:    /* EMPTY */
 #include <ctype.h>
 #include "rlgetc.h"
 #include <signal.h>
+#include <getopt.h>
 
 #define MAXSIGNAL 31	/* biggest signal under linux */
 #include <setjmp.h>
@@ -395,9 +407,10 @@ char	*infile;    /* input file name */
 FILE	*fin;	    /* input file pointer */
 char	**gargv;    /* global argument list */
 int	gargc;
-double getdouble(FILE *fin); 	
+double getdouble(void); 	
 
-int	c;	    /* global for use by warning() */
+
+// int	c;	    /* global for use by warning() */
 int     yyparse();
 		
 void stringupdate(DATUM *d, char *b) {
@@ -412,7 +425,6 @@ void stringupdate(DATUM *d, char *b) {
 static void sighandler(int x)
 {
     static int last=-1;
-    extern char *strsignal(int);
 
     /* printf("caught %s. Use \"quit\" to end program", strsignal(x)); */
 
@@ -534,8 +546,9 @@ void execerror(char *s,char *t)	/* recover from run-time error */
     longjmp(begin, 0);
 }
 
-static void fpecatch(int)  /* catch floating point exceptions */
+static void fpecatch(int signal)  /* catch floating point exceptions */
 {
+    (void) signal;
     execerror("floating point exception", (char *) 0);
 }
 
@@ -553,6 +566,7 @@ void run()	/* execute until EOF */
 
 void warning(char *s,char *t)	/* print warning message */
 {
+    static int c='\0';
     fprintf(stderr, "%s: %s", progname, s);
     if (t)
 	fprintf(stderr, " %s", t);
@@ -566,15 +580,15 @@ void warning(char *s,char *t)	/* print warning message */
 }
 
 
-int backslash(int c)	/* get next char with \'s interpreted */
+char backslash(int c)	/* get next char with \'s interpreted */
 {
     static char transtab[] = "b\bf\fn\nr\rt\t";
     if (c != '\\')
-	return c;
+	return (char) c;
     c = rlgetc(fin);
     if (islower(c) && strchr(transtab, c))
 	return strchr(transtab, c)[1];
-    return c;
+    return (char) c;
 }
 
 int yylex()
@@ -595,7 +609,7 @@ int yylex()
 	double d;
 	rl_ungetc(c,fin);
 
-	d = getdouble(fin); 
+	d = getdouble(); 
 
 	/************ Engineering Suffixes Notation <RCW> 10/1/93 **********/
 	/************ added percent 11/12/06 *******************************/
@@ -639,7 +653,7 @@ int yylex()
         Symbol *s;
 	char sbuf[1024], *p = sbuf;
 	do {
-	    *p++ = c;
+	    *p++ = (char) c;
 	} while ((c=rlgetc(fin)) != EOF && (isalnum(c) || 
 		c=='_' || 
 		c=='<' ||
@@ -722,7 +736,7 @@ void yyerror(char *s)	/* report compile-time error */
 /* parse an input of the form [0-9]*.[0-9]*[eE][+-][0-9]* */
 /* using just rlgetc(fin) and rl_ungetc(c,fin) */
 
-double getdouble(FILE *fin) 	
+double getdouble() 	
 {
     int c;
     int state=0;

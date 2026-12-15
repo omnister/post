@@ -2,13 +2,15 @@
 YFLAGS = -vd 
 BIN = /usr/local/bin/
 MAN = /usr/local/man/man1/
-SRCS = post.y rlgetc.c datum.c symbol.c init.c script.c com_ls.c com_se.c com_ci.c com_vi.c graph.c license.c newread.c
-OBJS = post.o rlgetc.o datum.o symbol.o init.o script.o com_ls.o com_se.o com_ci.o com_vi.o graph.o license.o newread.o
+SRCS = post.y rlgetc.c datum.c symbol.c init.c script.c com_ls.c com_se.c com_ci.c com_vi.c com_help.c graph.c license.c newread.c
+OBJS = post.o rlgetc.o datum.o symbol.o init.o script.o com_ls.o com_se.o com_ci.o com_vi.o com_help.o graph.o license.o newread.o
 EXAMPLES = aoi.W.tr0 nand.N.tr0 pd1.N.tr0 quickINV.tr0 quickTRAN.tr0
 HEADERS =  rlgetc.h datum.h script.h post.h y.tab.h  symbol.h
 DEMOS=scriptdemo
 TARS = HOWTO README COPYING makefile $(SRCS) $(DEMOS) $(HEADERS) $(EXTRAS) $(EXAMPLES)
-CCFLAGS = -ggdb -Wall -Wpedantic #-Wextra
+#CCFLAGS = -ggdb -Wall -Wpedantic #-Wextra
+CCFLAGS = -ggdb -std=c17 -Wall -Wextra -Wpedantic -Wformat=2 -Wconversion -Wshadow
+LIBDIR = /usr/local/lib/post
 
 all:	post
 
@@ -38,6 +40,8 @@ install: post
 	cp  post.1 $(MAN)/post.1
 	#mkdir -p /usr/local/src/cmd/post
 	#cp * /usr/local/src/cmd/post
+	mkdir -p $(LIBDIR)
+	cp posthelp.txt $(LIBDIR)
 
 tar: $(TARS)
 	(  d=`date +%F`;\
