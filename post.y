@@ -13,11 +13,10 @@
 
 #define YYDEBUG 1
 
-char buf[128];
+#include "expr.h"
 int     bflag=0;
 int 	gnuplot=0;
 int 	yylex();
-void stringupdate(DATUM *d, char *b);
 void warning(char *s,char *t);
 void yyerror(char *s);
 int comment(void);
@@ -28,6 +27,7 @@ static void fpecatch(int);  /* catch floating point exceptions */
 
 %union {
     DATUM  *y_datum;	/* pointer to a complex number type */
+    struct Expr *y_expr;
     double  y_num;	/* a double precision number */
     Symbol *y_sym;	/* pointer to Symbol Table */
 }
@@ -53,18 +53,22 @@ static void fpecatch(int);  /* catch floating point exceptions */
 %type  <y_datum> expr
 %type  <y_datum> asgn
 %type  <y_datum> pr 
-%type  <y_datum> coord
-%type  <y_datum> coord_list
+%type  <y_expr> formula call coord coord_list
+%destructor { free_expr($$); } formula call coord coord_list
 %right '='
 %left '+' '-'
 %left '*' '/'
 %nonassoc UNARYMINUS UNARYPLUS
 %right '^'	/* exponentiation */
+%token <y_sym> FUNCTION
 %%
 
 list:	/* empty */
 	| list eos
 	| list pr eos {
+	    }
+	| list call '=' formula eos {
+		define_function($2, $4);
 	    }
 	| list asgn eos { 
 		free_dat($2);
@@ -238,7 +242,13 @@ printlist: expr {
 
 
 asgn:   VAR '=' expr    { 
-		free($1->u.val);	/* remove old value */
+		if (!$3)
+		    execerror("no value for", $1->name);
+		if ($1->type == FUNCTION) {
+		    free_dat($3);
+		    execerror("cannot assign to function", $1->name);
+		}
+		free_dat($1->u.val);	/* remove old value */
 		$1->u.val = $3; 	/* install new value */
 		$1->type = VAR;
 		$$ = dup_dat($3);	/* put a copy on stack */
@@ -246,134 +256,41 @@ asgn:   VAR '=' expr    {
         ;
 
 
-expr:	NUMBER { 
-		$$ = new_dat((double) $1,0.0); 
-		sprintf(buf, "%g", $1);
-		stringupdate($$, strsave(buf));
-	    }
-	| NUMBER I {
-		$$ = new_dat(0.0,(double) $1);
-		sprintf(buf, "%gI", $1);
-		stringupdate($$, strsave(buf));
-	    } 
-	| '{' eos coord_list '}' { $$ = $3; }
-	| '{' eos coord_list ';' '}' { $$ = $3; }
-	| I             { $$ = new_dat(0.0, 1.0); };
-	| VAR { 
-		if ($1->type == UNDEF) {
-		    // execerror("undefined variable", $1->name);
-		    // just create a zero variable
-		    $$ = new_dat(0.0, 0.0);
-		} else {
-		    $$ = dup_dat($1->u.val);
-		}
-		sprintf(buf, "%s", $1->name);
-		stringupdate($$, strsave(buf));
-	    }
-        | VAR '(' expr ')' {
-		if ($1->type == UNDEF) 
-		    execerror("undefined function", $1->name);
-
-	        $$ = interp($1->u.val, $3);
-	        sprintf(buf, "%s(%g)", $1->name, $3->re);
-		stringupdate($$, strsave(buf));
-	        free($3);
-	    }
-	| BLTIN '(' expr ',' expr ')' { 
-	        $$ = (*($1->u.ptr))($3,$5); 
-		sprintf(buf, "%s(%s,%s)", $1->name, $3->def, $5->def);
-		stringupdate($$, strsave(buf));
-	        free_dat($3); 
-	        free_dat($5); 
-	    }
-	| BLTIN '(' expr ')' {
-	        $$ = (*($1->u.ptr))($3,NULL); 
-		sprintf(buf, "%s(%s)", $1->name, $3->def);
-		stringupdate($$, strsave(buf));
-	        free_dat($3); 
-	   }
-	| '+' expr %prec UNARYPLUS {
-	        $$ = $2;
-	   }
-	| '-' expr %prec UNARYMINUS {
-		DATUM *pp;
-		pp = new_dat(0.0, 0.0);
-		$$ = binary(SUB,pp,$2); 
-		sprintf(buf, "-%s", $2->def);
-		stringupdate($$, strsave(buf));
-		free_dat($2);
-		free_dat(pp);
-	    }
-        | expr '+' expr { 
-		$$ = binary(ADD, $1,$3);
-		sprintf(buf, "%s+%s", $1->def, $3->def);
-		stringupdate($$, strsave(buf));
-		free_dat($1);
-		free_dat($3);
-	    }
-	| expr '-' expr {
-		$$ = binary(SUB,$1,$3); 
-		sprintf(buf, "%s-%s", $1->def, $3->def);
-		stringupdate($$, strsave(buf));
-		free_dat($1);
-		free_dat($3);
-	    }
-	| expr '*' expr { 
-		$$ = binary(MULT,$1,$3); 
-		sprintf(buf, "%s*%s", $1->def, $3->def);
-		stringupdate($$, strsave(buf));
-		free_dat($1);
-		free_dat($3);
-	    }
-	| expr '/' expr { 
-		if ($3->re == 0.0 && $3->im == 0.0) {
-		    /* clean up the stack and abort*/
-		    free_dat($1);
-		    free_dat($3);
-		    execerror("division by zero", "");
-		}
-		$$ = binary(DIV,$1,$3); 
-		sprintf(buf, "%s/%s", $1->def, $3->def);
-		stringupdate($$, strsave(buf));
-		free_dat($1);
-		free_dat($3);
-	    }
-	| expr '^' expr { 
-		$$ = binary(POW, $1, $3);
-		sprintf(buf, "%s^%s", $1->def, $3->def);
-		stringupdate($$, strsave(buf));
-		free_dat($1);
-		free_dat($3);
-	    }
-	| '(' expr ')' { 
-		$$ = $2; 
-		sprintf(buf, "(%s)", $2->def);
-		stringupdate($$, strsave(buf));
-	    }
+/* Retain the body of a definition. Evaluate other expressions once. */
+expr:	formula { $$ = evaluate($1); }
 	;
 
-coord	:  expr ',' expr {
-		$3->iv = $1->re;
-		$$ = $3;
-	    }
-	|  expr ',' expr '\n' {
-		$3->iv = $1->re;
-		$$ = $3;
-	    }
+call:	VAR '(' formula ')'              { $$ = node(VAR, $1, $3, NULL); }
+	| VAR '(' formula ',' formula ')' { $$ = node(VAR, $1, $3, $5); }
 	;
 
-coord_list: coord ';' coord {
-		$$ = link_dat($1,$3);
-	    }
-	| coord ';' eos coord {
-		$$ = link_dat($1,$4);
-	    }
-	|   coord_list ';' coord {
-		$$ = link_dat($1,$3);
-	    }
-	|   coord_list ';' eos coord {
-		$$ = link_dat($1,$4);
-	    }
+formula: NUMBER                          { $$ = literal($1, 0); }
+	| NUMBER I                       { $$ = literal($1, 1); }
+	| I                              { $$ = literal(1.0, 1); }
+	| '{' eos coord_list '}'         { $$ = $3; }
+	| '{' eos coord_list ';' '}'     { $$ = $3; }
+	| VAR                            { $$ = node(VAR, $1, NULL, NULL); }
+	| call                           { $$ = $1; }
+	| BLTIN '(' formula ',' formula ')' { $$ = node(BLTIN, $1, $3, $5); }
+	| BLTIN '(' formula ')'          { $$ = node(BLTIN, $1, $3, NULL); }
+	| '+' formula %prec UNARYPLUS    { $$ = node(UNARYPLUS, NULL, NULL, $2); }
+	| '-' formula %prec UNARYMINUS   { $$ = node(UNARYMINUS, NULL, NULL, $2); }
+	| formula '+' formula            { $$ = node('+', NULL, $1, $3); }
+	| formula '-' formula            { $$ = node('-', NULL, $1, $3); }
+	| formula '*' formula            { $$ = node('*', NULL, $1, $3); }
+	| formula '/' formula            { $$ = node('/', NULL, $1, $3); }
+	| formula '^' formula            { $$ = node('^', NULL, $1, $3); }
+	| '(' formula ')'                { $$ = node('(', NULL, $2, NULL); }
+	;
+
+coord:	formula ',' formula              { $$ = node(',', NULL, $1, $3); }
+	| formula ',' formula '\n'       { $$ = node(',', NULL, $1, $3); }
+	;
+
+coord_list: coord ';' coord             { $$ = node(';', NULL, $1, $3); }
+	| coord ';' eos coord           { $$ = node(';', NULL, $1, $4); }
+	| coord_list ';' coord          { $$ = node(';', NULL, $1, $3); }
+	| coord_list ';' eos coord      { $$ = node(';', NULL, $1, $4); }
 	;
 
 //eos:    '\n'
@@ -413,15 +330,6 @@ double getdouble(void);
 // int	c;	    /* global for use by warning() */
 int     yyparse();
 		
-void stringupdate(DATUM *d, char *b) {
-   if (d!=NULL && d->def != NULL ) {
-      free(d->def);
-   } 
-   if (d!=NULL) {
-       d->def = b;
-   }
-}
-
 static void sighandler(int x)
 {
     static int last=-1;
@@ -668,7 +576,7 @@ int yylex()
 	}
 
 	yylval.y_sym=s;
-	rval = s->type == UNDEF ? VAR : s->type;
+	rval = (s->type == UNDEF || s->type == FUNCTION) ? VAR : s->type;
     } else if (c == '/') {	// c style comment
         rval = comment(); 
     } else if (c == '#') {	// # style comment
@@ -690,7 +598,7 @@ int yylex()
 	    *p = backslash(c);
 	}
 	*p = 0;
-	if ((s=lookup(sbuf,-1)) == NULL) {
+	if ((s=lookup(sbuf,-1)) == NULL || s->type == FUNCTION) {
 	    yylval.y_sym = (Symbol *)emalloc(strlen(sbuf)+1);
 	    strcpy((char *) yylval.y_sym, sbuf);
 	    rval = STRING;

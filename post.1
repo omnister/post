@@ -305,6 +305,23 @@ way that appending new items is fast.  (this is done by keeping the
 *prev link of the first element pointing at the last element so we don't
 have to walk the list to add a new element to the end). 
 
+.SH USER-DEFINED FUNCTIONS
+A function has one or two named parameters and an expression for its body.
+For example, put the following definitions in a file called mydefs:
+.PP
+.nf
+    square(x) = x*x
+    power(w,t) = square(w(t))/load
+.fi
+.PP
+Run
+.B post mydefs \-
+to use the functions interactively, or give another script name in place
+of the dash.  The parameters are local to the call.  Post looks up other
+variables, such as load, in the selected simulation at the time of the
+call.  A new definition replaces the previous one.  Recursive calls
+are not supported.
+.PP
 .SH BUILT-IN FUNCTIONS
 In the summaries below, a single scalar DATUM is notated as "d" and a
 PWL list is notated as "p".  The expression "p(k)" is evaluated at every

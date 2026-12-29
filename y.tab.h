@@ -76,7 +76,8 @@ extern int yydebug;
     QUIT = 277,                    /* QUIT  */
     HELP = 278,                    /* HELP  */
     UNARYMINUS = 279,              /* UNARYMINUS  */
-    UNARYPLUS = 280                /* UNARYPLUS  */
+    UNARYPLUS = 280,               /* UNARYPLUS  */
+    FUNCTION = 281                 /* FUNCTION  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -108,18 +109,20 @@ extern int yydebug;
 #define HELP 278
 #define UNARYMINUS 279
 #define UNARYPLUS 280
+#define FUNCTION 281
 
 /* Value type.  */
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 29 "post.y"
+#line 28 "post.y"
 
     DATUM  *y_datum;	/* pointer to a complex number type */
+    struct Expr *y_expr;
     double  y_num;	/* a double precision number */
     Symbol *y_sym;	/* pointer to Symbol Table */
 
-#line 123 "y.tab.h"
+#line 126 "y.tab.h"
 
 };
 typedef union YYSTYPE YYSTYPE;
