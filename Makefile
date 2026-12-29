@@ -2,10 +2,10 @@
 YFLAGS = -vd 
 BIN = /usr/local/bin/
 MAN = /usr/local/man/man1/
-SRCS = post.y rlgetc.c datum.c symbol.c init.c script.c com_ls.c com_se.c com_ci.c com_vi.c com_help.c graph.c license.c newread.c
-OBJS = post.o rlgetc.o datum.o symbol.o init.o script.o com_ls.o com_se.o com_ci.o com_vi.o com_help.o graph.o license.o newread.o
+SRCS = post.y expr.c rlgetc.c datum.c symbol.c init.c script.c com_ls.c com_se.c com_ci.c com_vi.c com_help.c graph.c license.c newread.c
+OBJS = post.o expr.o rlgetc.o datum.o symbol.o init.o script.o com_ls.o com_se.o com_ci.o com_vi.o com_help.o graph.o license.o newread.o
 EXAMPLES = aoi.W.tr0 nand.N.tr0 pd1.N.tr0 quickINV.tr0 quickTRAN.tr0
-HEADERS =  rlgetc.h datum.h script.h post.h y.tab.h  symbol.h
+HEADERS =  rlgetc.h datum.h script.h post.h expr.h y.tab.h  symbol.h
 DEMOS=scriptdemo
 TARS = HOWTO README COPYING makefile $(SRCS) $(DEMOS) $(HEADERS) $(EXTRAS) $(EXAMPLES)
 #CCFLAGS = -ggdb -Wall -Wpedantic #-Wextra
@@ -73,6 +73,8 @@ com_ci.o: y.tab.h
 com_ls.o: post.h
 com_se.o: post.h
 datum.o: post.h
+expr.o: expr.h post.h y.tab.h newread.h
+post.o: expr.h
 g.o: post.h
 g.o: script.h
 graph.o: post.h

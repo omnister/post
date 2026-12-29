@@ -117,6 +117,25 @@ them in file and load them at start up time with "post mydefs -".  Post
 will load all listed files into memory.  The final "-" drops you into
 interactive mode after loading everything. 
 
+You can also save functions in mydefs.  For example:
+
+    square(x) = x*x
+    sample(w,t) = w(t)
+    power(t) = square(sample(vout,t))/load
+
+After loading mydefs you can run:
+
+    vout = {0,0; 1,4; 2,6}
+    load = 2
+    pr power(0.5)
+
+This prints 2.  Post evaluates the expression each time you call the
+function, so changing load to 4 and repeating the call prints 1.
+A function takes one or two distinct parameter names.  Parameters are
+local to the call.  Other variables refer to the selected simulation.
+You can redefine a function by entering a new definition.  Calls may
+be nested, but a function cannot call itself, even indirectly.
+
 Post ignores anything from a "#" character to the end of the line.
 
 C-style comments "/* .... */" are also recognized and can be used in

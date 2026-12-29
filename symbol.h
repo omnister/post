@@ -10,7 +10,7 @@ typedef struct Symbol {     /* symbol table entry */
     union {
         DATUM   *val;       /* VAR */
         DATUM   *(*ptr)(DATUM *x, DATUM *y);   /* BLTIN */
-        int     (*defn)();  /* FUNCTION, PROCEDURE */
+        struct Function *defn;  /* FUNCTION */
         char    *str;       /* STRING */
     } u;
     struct Symbol   *next;  /* to link to another */
